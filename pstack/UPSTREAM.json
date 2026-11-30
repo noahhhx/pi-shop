@@ -1,8 +1,8 @@
 {
   "repo": "https://github.com/cursor/plugins",
   "path": "pstack",
-  "commit": "5866df557357d005b3c0c9d3da0d9e739b4bdde3",
-  "syncedAt": "2026-11-11",
+  "commit": "75a9d08606d83de691b987e689dbb23f083fced8",
+  "syncedAt": "2026-11-30",
   "exclude": [
     "skills/make-bot-ui",
     "skills/setup-pstack",

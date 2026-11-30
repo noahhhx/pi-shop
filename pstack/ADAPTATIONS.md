@@ -44,10 +44,11 @@ invokes `/skill:<name>`). Keep it; do not "fix" it away.
   `persistent`.
 - `poteto-agent` sets `spawning: true` and `self-spawn: true`. 3.x blocks a
   role from launching itself unless it opts in, and pstack's routed skills
-  (swarm, how, why, reflect, interrogate) spawn `poteto-agent` workers, so
-  without the opt-in an autopilot owner or orchestrate sub-coordinator could
-  not run them. The host's `spawning.maxDepth` bounds the recursion.
+  (swarm, interrogate) spawn `poteto-agent` workers, so without the opt-in
+  an autopilot owner could not run them. The host's `spawning.maxDepth` bounds the recursion.
   `comment-sicko` stays a leaf (`spawning: false`).
+- Upstream pins `poteto-agent` with a `model:` frontmatter slug. Drop it:
+  the agent inherits or takes `task:<category>` like any other spawn.
 - The role pack registers `agents/` through the
   `pi-herdr-subagents:roles:discover:v1` event (unchanged in 3.9) and
   unsubscribes on `session_shutdown`.
@@ -82,7 +83,13 @@ Upstream's "pick each subagent's reasoning level and fast or standard
 speed" becomes "pick each subagent's `thinking` level" (the `subagent`
 tool's `thinking` parameter, `off` through `max`). Pi has no fast-speed
 model variant, so the speed half and the "use fast mode only when urgent"
-rules drop. A cross-family judge (arena Phase C) keeps its rule: when
+rules drop. Upstream caps every role at xhigh ("no role runs above
+xhigh"); the port keeps that cap on the `thinking` level. Upstream's
+model-specific exceptions (Fable runs only when named or after two failed
+runs; Opus always on its `-fast` slug; a dispatch-only agent on a cheap
+medium slug) become model-agnostic: a premium exact ID above the role's
+category runs only when named or after two failed category runs, and a
+dispatch-only agent runs at `thinking: low`. A cross-family judge (arena Phase C) keeps its rule: when
 `task:review` resolves to the parent's family, pass an exact ID from
 another family, or skip the judge and say so.
 
@@ -102,6 +109,13 @@ forbidden:
 - No `role:` argument, no `tasks:` array for parallel spawns, no `chain`
   sequential mode, no 8-tasks/4-children limits, no `environment:`
   (cloud/local), no `run_in_background`, no `readonly:` flag.
+- Upstream's "Task subagent with `subagent_type: generalPurpose`" (now
+  common after upstream folded how/why/reflect into one file each) becomes
+  a plain `subagent` call with the matching `task:<category>`; "agent mode
+  because readonly strips MCP" becomes "without restricting its tools".
+- Upstream's `worker.md` kickoff rule ("first line of every Task subagent or
+  Project worker kickoff is `Read <path>/worker.md`") applies to every
+  `subagent` call's `task`.
 - Parallel fan-out is N plain `subagent` calls in one message.
 - Read-only posture is prose ("do not grant write/edit tools"), because the
   tool has no readonly flag.
@@ -166,9 +180,9 @@ routing, role frontmatter, fallback, and cancel-before-fallback that raw
 
 **Delegation depth.** The host refuses launches past `spawning.maxDepth`
 (default 3: parent 0, child 1, grandchild 2, great-grandchild 3).
-Orchestrate's "you, sub-coordinators, workers" uses depths 0 to 2, so a
-worker can still run one level of its own fan-out (a swarm) at depth 3,
-and that level cannot spawn.
+Autopilot's "you, owners, an owner's swarm workers" uses depths 0 to 2, so
+a worker can still run one level of its own fan-out at depth 3, and that
+level cannot spawn.
 
 ## Task list: `set_tasks` is ours
 
@@ -203,10 +217,10 @@ crosses project boundaries). Also applied in `scripts/worktree-audit.sh`.
   `playbooks/…`); in text written out to other repos (plan templates) use
   the installed path `~/.pi/agent/skills/<name>/…` and drop "from trunk".
   `git show origin/main:` stays only for the project's own files (a control
-  skill path), which also keeps `check-plan.mjs`'s marker satisfied.
+  skill path).
 - `AskQuestion` → plain "ask the user" prose.
-- Cursor cloud agents (autopilot owners, shipping verifiers, orchestrate
-  workers on "a new cloud VM") → Pi subagents running locally. The Cursor
+- Cursor cloud agents (autopilot owners, shipping verifiers, workers on "a
+  new cloud VM") → Pi subagents running locally. The Cursor
   Project tracker and store, and "the root agent's store (path in the system
   prompt)", → an uncommitted `notes.md` / `decisions.tsv` trail at a path the
   root's brief names, with spawned children recorded in a `children.tsv`
