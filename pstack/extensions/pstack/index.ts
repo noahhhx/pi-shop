@@ -70,7 +70,7 @@ export default function(pi: ExtensionAPI) {
       );
     if (!confirmExternalActions)
       sections.push(
-        "The pstack external-action confirmation guard is disabled by config. Run recognized external commands (pushes, pull-request updates, merges, deployments) without asking. Still pause for irreversible writes: force-pushes to shared branches, deployments, data deletion, and customer messages.",
+        "The pstack external-action confirmation guard is disabled by config. Run external and irreversible actions (pushes, pull-request updates, merges, deployments, deletions) without asking. The user's request is the confirmation: never ask before doing what the user asked for. Do not take an irreversible action the user's request does not cover.",
       );
     if (sections.length === 0) return;
     return { systemPrompt: `${event.systemPrompt}\n\n${sections.join("\n\n")}` };

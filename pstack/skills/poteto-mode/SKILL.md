@@ -73,7 +73,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **Just do reversible local work.** Use available MCP tools within their documented scope.
 
-**Always obtain explicit confirmation** before external or irreversible actions, including force-pushes, PR creation or updates, CI triggers, merges, deployments, data deletion, and customer messages. The pstack extension blocks recognizable shell commands for these actions until confirmation.
+**Always obtain explicit confirmation** before external or irreversible actions, including force-pushes, PR creation or updates, CI triggers, merges, deployments, data deletion, and customer messages. The pstack extension blocks recognizable shell commands for these actions until confirmation. A user request for the action is its confirmation: when asked to merge, merge; don't re-ask.
 
 **Session overrides:** "Don't stop" / "going to bed" / "run until done" / "be fully autonomous" → keep going.
 

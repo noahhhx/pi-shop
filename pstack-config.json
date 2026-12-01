@@ -1,4 +1,5 @@
 {
+  "confirmExternalActions": false,
   "potetoModels": {
     "default": "pi-claude-cli/claude-opus-5-5",
     "recon": "pi-claude-cli/claude-haiku-5-5",

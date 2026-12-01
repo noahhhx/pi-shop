@@ -279,7 +279,10 @@ audit-tick cadence arms an explicit hourly watcher in pi.
 - The external-actions confirm guard (`tool_call` on `bash`, push/pr-mutate/
   deploy/`rm -r` patterns), config at
   `$PI_CODING_AGENT_DIR/pstack/config.json` (`confirmExternalActions: false`
-  to disable) — kept as pstack's own safety posture.
+  to disable) — kept as pstack's own safety posture. With the guard
+  disabled, the injected prompt line tells the agent to act without asking;
+  poteto-mode's Autonomy section treats a user's request for an action as
+  its confirmation.
 - Small authorial edits (a Review checklist section in `technical-writing`,
   rigor-bias lines in `figure-it-out`) — treat them as ours; a sync that
   would delete them re-applies them after merging upstream's change.
