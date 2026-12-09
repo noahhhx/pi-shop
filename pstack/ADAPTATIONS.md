@@ -196,6 +196,10 @@ follows the session branch, a widget shows open lists, and `/tasks` prints
 it. Keep upstream's `set_tasks` prose verbatim; do not rewrite it to a file
 checklist. It registers with direct exposure, never deferred, so the model
 sees it without a `tool_search`. The sticky-mode injection names it.
+Agents often finish and report without the closing call, so when a run is
+about to settle with open items, an `agent_before_settle` hook sends one
+hidden nudge to reconcile the list. It does not nudge the same list twice,
+so a list left open on purpose does not loop.
 `scripts/pstack-check.mjs` checks that the extension still registers it.
 
 ## Transcripts

@@ -97,6 +97,32 @@ export function registerTasks(pi: ExtensionAPI) {
   pi.on("session_start", (_event, ctx) => reconstruct(ctx));
   pi.on("session_tree", (_event, ctx) => reconstruct(ctx));
 
+  // Agents often finish the work and write the report without the closing
+  // set_tasks call, leaving finished steps unticked. Before the run settles
+  // with open items, ask once to reconcile. `nudged` holds the list that was
+  // nudged, so an agent that leaves it open on purpose is not asked again.
+  let nudged: TaskItem[] | undefined;
+  pi.on("agent_before_settle", (event) => {
+    const open = tasks.filter((t) => t.status === "pending" || t.status === "in_progress");
+    if (open.length === 0 || nudged === tasks || event.outcome !== "completed") return;
+    nudged = tasks;
+    return {
+      entries: [
+        ...event.entries,
+        {
+          type: "custom_message",
+          customType: "pstack-tasks-reconcile",
+          display: false,
+          content:
+            `Your task list still has open items:\n${plain(tasks)}\n\n` +
+            "If any of them are actually done or dropped, call set_tasks now with the full list and their real statuses. " +
+            "If they are still open, do not call it. Either way, do no other work and write no further reply text.",
+        },
+      ],
+      continue: true,
+    };
+  });
+
   pi.registerTool({
     name: TASKS_TOOL,
     label: "Tasks",
