@@ -11,6 +11,9 @@ package, or as a plain git repo.
 - `skills/` — portable skills (a directory with a `SKILL.md` each;
   machine-specific skills stay in the consuming repo)
 - `extensions/` — first-party extensions (`.ts` files or package dirs)
+- `.agents/skills/` — repo-maintenance skills (e.g. `update-upstream`:
+  bump pi and the third-party packages); pi loads them only when working
+  in this checkout, and no install method ships them
 - `pstack/` — the vendored [pstack](https://github.com/cursor/plugins/tree/main/pstack)
   stack (poteto-mode + 53 skills + 2 agent roles), inert until toggled on;
   see [pstack](#pstack)
