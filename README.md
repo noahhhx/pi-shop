@@ -81,7 +81,8 @@ there is no such behavior at all — that is the point of a single master
 switch. Only `show-me` remains an independent always-on skill here.
 
 Sync the vendor with upstream on demand ("sync pstack with upstream") via
-the `pstack-sync` skill: it diffs against the pinned commit in
+the repo-local `pstack-sync` skill (`.agents/skills/`, only loaded when pi runs
+in this repo): it diffs against the pinned commit in
 `pstack/UPSTREAM.json`, re-applies the port rules in `pstack/ADAPTATIONS.md`,
 and runs the contract test `node scripts/pstack-check.mjs` (also part of
 `nix flake check`).
