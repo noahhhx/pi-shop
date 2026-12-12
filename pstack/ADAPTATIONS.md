@@ -213,7 +213,8 @@ crosses project boundaries). Also applied in `scripts/worktree-audit.sh`.
 
 - `/cmd` → `/skill:cmd`.
 - `.cursor/skills/` → `.pi/skills/`; `~/.cursor/skills/` →
-  `~/.pi/agent/skills/`.
+  `~/.pi/agent/skills/`. `.cursor/rules/**` has no pi counterpart; drop it
+  from file lists (`no-prose`'s inventory).
 - Upstream dogfoods pstack inside cursor/plugins, so it names skills by repo
   path (`pstack/skills/<name>/…`, often as `git show origin/main:pstack/…`
   "read from trunk"). Here pstack is never in the repo an agent works in:
@@ -221,7 +222,9 @@ crosses project boundaries). Also applied in `scripts/worktree-audit.sh`.
   `playbooks/…`); in text written out to other repos (plan templates) use
   the installed path `~/.pi/agent/skills/<name>/…` and drop "from trunk".
   `git show origin/main:` stays only for the project's own files (a control
-  skill path).
+  skill path). Upstream's sibling-skill links (`../poteto-mode/playbooks/…`)
+  stay as written: skills install as siblings, and the contract test
+  resolves them.
 - `AskQuestion` → plain "ask the user" prose.
 - Cursor cloud agents (autopilot owners, shipping verifiers, workers on "a
   new cloud VM") → Pi subagents running locally. The Cursor

@@ -213,7 +213,8 @@ for (const file of files) {
 
 // --- Referenced paths resolve ----------------------------------------------
 
-const referencedPath = /(playbooks|references)\/[A-Za-z0-9][\w./-]*\.(?:md|ts|mjs|sh)(?!\w)/g;
+// An optional `../<skill>/` prefix is a sibling-skill link; skills install as siblings.
+const referencedPath = /(?:\.\.\/[\w-]+\/)?(playbooks|references)\/[A-Za-z0-9][\w./-]*\.(?:md|ts|mjs|sh)(?!\w)/g;
 const codeSpan = /`([^`\n]+)`/g;
 const scriptPath = /(?:^|\s)(scripts\/[\w./-]*[\w-])/g;
 for (const file of files.filter((f) => f.endsWith(".md"))) {
