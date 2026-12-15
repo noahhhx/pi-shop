@@ -11,7 +11,7 @@
     "url": "git+https://github.com/noahhhx/pi-shop.git"
   },
   "dependencies": {
-    "@ff-labs/pi-fff": "0.11.0",
+    "@ff-labs/pi-fff": "0.12.1",
     "@saccolabs/pi-claude-cli": "github:dmmulroy/pi-claude-cli#04f4c184957811a775baaed266fdd48974439e28",
     "pi-herdr-agents": "3.12.1",
     "pi-web-access": "0.48.0"
