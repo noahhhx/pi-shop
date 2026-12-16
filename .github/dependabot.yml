@@ -9,7 +9,7 @@ updates:
       npm:
         update-types: [minor, patch]
 
-  - package-ecosystem: npm
+  - package-ecosystem: bun
     directories:
       - /pstack/skills/*/scripts
     schedule:
