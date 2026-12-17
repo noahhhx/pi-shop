@@ -2,7 +2,7 @@
   description = "pi agent setup: global instructions, skills, and extensions — via nix, home-manager, pi packages, or plain git";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
