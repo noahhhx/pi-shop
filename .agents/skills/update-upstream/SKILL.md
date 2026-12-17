@@ -1,9 +1,9 @@
 ---
 name: update-upstream
-description: Bump pi itself (packages/pi.nix) and the third-party pi packages (package.json / package-lock.json, incl. GitHub-pinned ones) in pi-shop to their latest upstream releases, then verify and commit. Use when asked to "update pi", "update extensions", "bump upstream packages", or similar in this repo.
+description: Bump pi itself (packages/pi.nix), the third-party pi packages (package.json / package-lock.json, incl. GitHub-pinned ones), and the nix-claude-code flake input (Claude Code) in pi-shop to their latest upstream releases, then verify and commit. Use when asked to "update pi", "update extensions", "bump upstream packages", or similar in this repo.
 ---
 
-# Update upstream pi + third-party packages
+# Update upstream pi + third-party packages + Claude Code
 
 Work from the pi-shop checkout root. `npm` and `jq` are not on PATH; use
 `nix shell nixpkgs#nodejs` / `nix shell nixpkgs#jq`. Nix only sees
@@ -89,21 +89,35 @@ for breaking API changes that `pstack/ADAPTATIONS.md` relies on
    A missing one is a new workspace package: add it to the `for ws` loop.
    Remove `/tmp/pi-result` afterwards.
 
-## 6. Verify and commit
+## 6. Bump Claude Code (`nix-claude-code` flake input)
+
+The pi-claude-cli provider drives the `claude` binary from this input.
+
+```sh
+old=$(nix eval --raw --inputs-from . 'nix-claude-code#default.version')
+nix flake update nix-claude-code
+git add -A
+new=$(nix eval --raw --inputs-from . 'nix-claude-code#default.version')
+echo "$old -> $new"
+nix build --inputs-from . 'nix-claude-code#default' -o /tmp/cc-result && /tmp/cc-result/bin/claude --version; rm -f /tmp/cc-result
+```
+
+Skip the commit if the lock didn't change.
+
+## 7. Verify and commit
 
 ```sh
 git add -A && nix fmt -- --ci && nix flake check
 ```
 
-Fix anything that fails. Commit pi and the packages separately, e.g.
-`pi: 1.5.2 -> 1.9.0` and `pi packages: pi-herdr-agents 3.12.1, pi-web-access
-0.48.0, pi-claude-cli 04f4c18`. Update version mentions in `README.md` only
+Fix anything that fails. Commit pi, the packages, and Claude Code separately, e.g.
+`pi: 1.5.2 -> 1.9.0`, `pi packages: pi-herdr-agents 3.12.1, pi-web-access
+0.48.0, pi-claude-cli 04f4c18`, and
+`nix-claude-code: bump to c0539e7 (claude-code 2.1.322 -> 2.1.351)`. Update version mentions in `README.md` only
 where they describe current behavior.
 
 ## Report
 
-A before/after table per package, anything not on its latest version and
-why, and any patch or adaptation you changed. Mention the `nix-claude-code`
-flake input (`nix flake update nix-claude-code`) as an optional extra bump
-unless the user asked for it. Don't push or rebuild NixOS unless asked;
+A before/after table per package (including Claude Code), anything not on
+its latest version and why, and any patch or adaptation you changed. Don't push or rebuild NixOS unless asked;
 consumers pick the change up by updating their pi-shop flake input.
