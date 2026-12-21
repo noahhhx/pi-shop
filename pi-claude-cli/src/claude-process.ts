@@ -249,6 +249,7 @@ const IMPORT_HOLD_TIMEOUT = Duration.seconds(20);
 const EXIT_REPORT_GRACE = Duration.millis(500);
 
 const TOOL_EXECUTION_DENIED_MESSAGE = "Tool execution is unavailable in this environment.";
+const RETIRING_MESSAGE = "pi retired this process before it could run the tool call.";
 const UNMATCHED_CALL_MESSAGE = "pi could not match this tool call to an assistant tool_use block";
 
 /** A relayed request as span attributes: facts and hashes, no content. */
@@ -448,6 +449,9 @@ const startClaudeProcess = Effect.fnUntraced(function* (
       respondToToolCall(requestId, id, mcpToolErrorResult(message));
     if (Option.isNone(call)) return yield* refuse("malformed tool call");
     if (!launch.allowHandoff) return yield* refuse(TOOL_EXECUTION_DENIED_MESSAGE);
+    // The call crossed with the retirement: its open calls were abandoned
+    // already, and a call held now would outlive that cleanup.
+    if (yield* Ref.get(retiring)) return yield* refuse(RETIRING_MESSAGE);
     const calls = yield* Ref.get(expected);
     // No id tag: fall back to the single awaited call if that is unambiguous.
     const toolUseId = Option.orElse(call.value.toolUseId, () =>

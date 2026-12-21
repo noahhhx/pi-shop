@@ -199,6 +199,26 @@ const expectError = (answer: AssistantMessage, reason: "error" | "aborted", text
 
 // ---- scenarios -------------------------------------------------------------
 
+/** Wait until the provider's own trace file holds `fragment`. */
+const untilTraced = (fragment: string) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const file = yield* Config.String("PI_CLAUDE_CLI_TRACE");
+    const traced = fs.readFileString(file).pipe(
+      Effect.map((text) => text.includes(fragment)),
+      Effect.orElseSucceed(() => false),
+    );
+    yield* Effect.repeat(Effect.sleep("5 millis").pipe(Effect.andThen(traced)), {
+      until: (found) => found,
+    }).pipe(
+      Effect.timeoutOrElse({
+        duration: "10 seconds",
+        orElse: () =>
+          Effect.fail(new ScenarioExpectationFailed({ message: `${fragment} never traced` })),
+      }),
+    );
+  });
+
 const scenarioDirectory = Config.String("SCENARIO_TMP");
 
 const readStubFile = (name: string) =>
@@ -445,6 +465,11 @@ const scenarios: Record<
   "tool-abandoned": (session) =>
     Effect.gen(function* () {
       yield* session.say("please tool:read");
+      // The call must be held before pi moves on: the stub asks permission
+      // first, so `toolUse` can reach pi before the call reaches the
+      // provider, and a call that crosses with the retirement is refused
+      // instead of abandoned.
+      yield* untilTraced('"kind":"start","name":"toolCall"');
       // pi moves on without answering the tool call.
       yield* expectDone(yield* session.say("never mind"), "PORT-OK");
       yield* Effect.sleep("300 millis");
