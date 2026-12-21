@@ -206,13 +206,13 @@ describe("cliThinkingLevelMap: only levels the model has through Claude Code", (
   };
 
   it.each([
-    [["claude-haiku-4-5", "claude-opus-4-5", "claude-sonnet-4-5"], "off minimal low medium high"],
+    [["claude-haiku-4-5", "claude-opus-4-5"], "off minimal low medium high"],
     [["claude-opus-4-6", "claude-sonnet-4-6"], "off low medium high max"],
-    [["claude-opus-4-7", "claude-opus-4-8", "claude-sonnet-5"], "off low medium high xhigh max"],
     [
-      ["claude-opus-5", "claude-opus-5-5", "claude-fable-5", "claude-fable-5-1"],
-      "low medium high xhigh max",
+      ["claude-opus-4-7", "claude-opus-4-8", "claude-sonnet-5", "claude-opus-5"],
+      "off low medium high xhigh max",
     ],
+    [["claude-opus-5-5", "claude-fable-5", "claude-fable-5-1"], "low medium high xhigh max"],
   ])("%j offer: %s", (ids, levels) => {
     for (const id of ids) expect(offered(id), id).toEqual(levels.split(" "));
   });
