@@ -171,6 +171,11 @@ installs like the third-party packages. After changing its dependencies,
 run `nix run .#update -- @saccolabs/pi-claude-cli` to re-lock them. Its npm name, `@saccolabs/pi-claude-cli`, belongs to an
 older upstream on the registry, which pi-shop does not use.
 
+Claude Code changes its CLI protocol between releases, and most of the
+provider's upstream fixes followed such changes. After bumping Claude Code
+or pi, run `pi-claude-cli/scripts/drift-check.sh` (the repo-local
+`pi-claude-cli-maintenance` skill covers what to do when it finds drift).
+
 pi-claude-cli runs pi's model calls through the `claude` CLI on your Claude
 Pro/Max subscription. Log in once with `claude auth login`, then pick a
 `pi-claude-cli` model with `/model`.

@@ -106,6 +106,9 @@ nix build --inputs-from . 'nix-claude-code#default' -o /tmp/cc-result && /tmp/cc
 
 Skip the commit if the lock didn't change.
 
+When Claude Code or pi changed version, run the `pi-claude-cli-maintenance`
+skill: new versions of either are what break the provider.
+
 ## 7. Verify and commit
 
 ```sh
