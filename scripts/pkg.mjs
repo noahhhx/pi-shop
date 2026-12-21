@@ -32,6 +32,10 @@ const nameOf = (spec) => spec.replace(/^(@?[^@]+).*$/, "$1");
 // registry package, so it is never looked up or bumped by name.
 const gitPin = (entry) => (entry.resolved?.startsWith("git+") ? entry.resolved : null);
 
+// A package kept in this repo (lockfile "resolved" is file:<dir>, e.g.
+// pi-claude-cli): its directory. Like a git pin, it is never bumped by name.
+const localDir = (entry) => (entry.resolved?.startsWith("file:") ? entry.resolved.slice("file:".length) : null);
+
 // The "pi" manifest of a git pin, read from its package.json at the pinned
 // commit. Only GitHub is supported.
 async function gitManifest(resolved) {
@@ -48,8 +52,12 @@ async function gitManifest(resolved) {
 async function resources(name, entry) {
   const base = `node_modules/${name}`;
   const pin = gitPin(entry);
+  const dir = localDir(entry);
   let manifest;
-  if (pin) {
+  if (dir) {
+    manifest = readJson(`${dir}/package.json`).pi;
+    if (!manifest) throw new Error(`${name}: local packages need a "pi" manifest`);
+  } else if (pin) {
     manifest = await gitManifest(pin);
     if (!manifest) throw new Error(`${name}: git dependencies need a "pi" manifest`);
   } else {
@@ -104,7 +112,7 @@ async function sync() {
     const entry = lock.packages[`node_modules/${name}`];
     const res = await resources(name, entry);
     for (const type of ["extensions", "skills"]) pkg.pi[type].push(...res[type]);
-    console.log(`${name}@${gitPin(entry) ?? entry.version}: ${[...res.extensions, ...res.skills].join(", ") || "-"}`);
+    console.log(`${name}@${gitPin(entry) ?? (localDir(entry) ? entry.resolved : entry.version)}: ${[...res.extensions, ...res.skills].join(", ") || "-"}`);
   }
   if (deps.length) pkg.bundleDependencies = deps;
   else delete pkg.bundleDependencies;
@@ -124,16 +132,25 @@ switch (command) {
     break;
   case "update": {
     const lock = readJson("package-lock.json");
+    const locals = [];
     const names = (args.length ? args.map(nameOf) : Object.keys(readJson("package.json").dependencies ?? {})).filter(
       (n) => {
-        const pin = gitPin(lock.packages[`node_modules/${n}`] ?? {});
+        const entry = lock.packages[`node_modules/${n}`] ?? {};
+        const pin = gitPin(entry);
+        const dir = localDir(entry);
         if (pin) console.warn(`${n}: pinned to ${pin}; bump it with add <git-url>#<commit>`);
-        return !pin;
+        // npm only re-reads a local package's dependencies when it is
+        // installed by path; the dependency stays file:<dir>.
+        if (dir) locals.push(`./${dir}`);
+        return !pin && !dir;
       },
     );
-    if (names.length) npm(["install", ...lockOnly, ...names.map((n) => `${n}@latest`)], inherit);
+    if (names.length || locals.length) {
+      npm(["install", ...lockOnly, ...names.map((n) => `${n}@latest`), ...locals], inherit);
+    }
     // Also refresh transitive dependencies within their declared ranges.
-    npm(["update", ...lockOnly, ...(args.length ? names : [])], inherit);
+    // (Not when every named package was skipped: no names updates everything.)
+    if (!args.length || names.length) npm(["update", ...lockOnly, ...names], inherit);
     break;
   }
   case "remove":

@@ -17,11 +17,13 @@ package, or as a plain git repo.
 - `pstack/` — the vendored [pstack](https://github.com/cursor/plugins/tree/main/pstack)
   stack (poteto-mode + 53 skills + 2 agent roles), inert until toggled on;
   see [pstack](#pstack)
+- `pi-claude-cli/` — our fork of the pi-claude-cli provider, maintained
+  here since its upstream (`dmmulroy/pi-claude-cli`) went private; see
+  [pi-claude-cli](#pi-claude-cli)
 - `package.json` / `package-lock.json` — third-party pi packages (npm
   dependencies, currently
   [pi-fff](https://github.com/dmtrKovalenko/fff/tree/main/packages/pi-fff),
   [pi-herdr-agents](https://github.com/giuseppecrj/pi-herdr-agents),
-  [pi-claude-cli](https://github.com/dmmulroy/pi-claude-cli), and
   [pi-web-access](https://github.com/nicobailon/pi-web-access));
   see [Third-party pi packages](#third-party-pi-packages)
 - `packages/` — their nix build, and pi itself (`pi.nix`)
@@ -157,8 +159,17 @@ does the same.
 A package that is not on the npm registry is pinned to a GitHub commit.
 `update` leaves git pins alone (their npm name can belong to an unrelated
 registry package); bump one by re-running `add` with the new commit.
-pi-claude-cli is one: its `@saccolabs/pi-claude-cli` name is the older
-upstream on npm.
+
+## pi-claude-cli
+
+`pi-claude-cli/` is our fork of
+[pi-claude-cli](https://github.com/dmmulroy/pi-claude-cli), whose repo went
+private in December 2026. It holds the full upstream history up to
+`04f4c18` (merged with `git subtree`), and changes to it are made here.
+The root `package.json` depends on it as `file:pi-claude-cli`, so it
+installs like the third-party packages. After changing its dependencies,
+run `nix run .#update -- @saccolabs/pi-claude-cli` to re-lock them. Its npm name, `@saccolabs/pi-claude-cli`, belongs to an
+older upstream on the registry, which pi-shop does not use.
 
 pi-claude-cli runs pi's model calls through the `claude` CLI on your Claude
 Pro/Max subscription. Log in once with `claude auth login`, then pick a

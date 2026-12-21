@@ -21,6 +21,8 @@ Compare with `package.json` and `version` in `packages/pi.nix`. The
 `package.json`) belongs to an unrelated registry package — ignore it; check
 the repo's commits instead: `gh api repos/<owner>/<repo>/commits?per_page=5
 --jq '.[] | .sha+" "+.commit.committer.date+" "+(.commit.message|split("\n")[0])'`.
+A `file:` dependency (`file:pi-claude-cli`) is maintained in this repo and
+has no upstream to bump; `update` only re-locks its dependencies.
 
 ## 2. Registry packages
 
@@ -112,7 +114,7 @@ git add -A && nix fmt -- --ci && nix flake check
 
 Fix anything that fails. Commit pi, the packages, and Claude Code separately, e.g.
 `pi: 1.5.2 -> 1.9.0`, `pi packages: pi-herdr-agents 3.12.1, pi-web-access
-0.48.0, pi-claude-cli 04f4c18`, and
+0.48.0`, and
 `nix-claude-code: bump to c0539e7 (claude-code 2.1.322 -> 2.1.351)`. Update version mentions in `README.md` only
 where they describe current behavior.
 

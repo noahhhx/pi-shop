@@ -33,19 +33,32 @@ let
       _: module: if isGitPin module then removeAttrs module [ "integrity" ] else module
     ) lock.packages;
   };
-  gitTarballs = lib.mapAttrs (
+  # A package kept in this repo ("file:<dir>", e.g. pi-claude-cli) installs
+  # from a tarball too, for the same reason. builtins.path gives its
+  # directory its own store path, so other repo changes don't rebuild it.
+  isLocal = module: lib.hasPrefix "file:" (module.resolved or "");
+
+  source =
     path: module:
-    let
-      pin = builtins.match "git\\+(https://[^#]+)#([0-9a-f]{40})" module.resolved;
-      src = builtins.fetchGit {
+    if isGitPin module then
+      let
+        pin = builtins.match "git\\+(https://[^#]+)#([0-9a-f]{40})" module.resolved;
+      in
+      builtins.fetchGit {
         url = lib.elemAt pin 0;
         rev = lib.elemAt pin 1;
+      }
+    else
+      builtins.path {
+        path = ../. + "/${lib.removePrefix "file:" module.resolved}";
+        name = "${baseNameOf path}-source";
       };
-    in
+  tarballs = lib.mapAttrs (
+    path: module:
     runCommand "${baseNameOf path}.tgz" { } ''
-      tar --create --gzip --file=$out --directory=${src} --transform='s,^\.,package,' .
+      tar --create --gzip --file=$out --directory=${source path module} --transform='s,^\.,package,' .
     ''
-  ) (lib.filterAttrs (_: isGitPin) lock.packages);
+  ) (lib.filterAttrs (_: module: isGitPin module || isLocal module) lock.packages);
 
   linkName =
     entry: lib.replaceStrings [ "@" "/" ] [ "" "-" ] (lib.removePrefix "node_modules/" entry);
@@ -65,7 +78,7 @@ importNpmLock.buildNodeModules {
   derivationArgs = {
     npmDeps = importNpmLock {
       inherit package packageLock;
-      packageSourceOverrides = gitTarballs;
+      packageSourceOverrides = tarballs;
     };
 
     # pi provides its core modules to extensions at runtime (see .npmrc).
