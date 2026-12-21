@@ -277,7 +277,10 @@ audit-tick cadence arms an explicit hourly watcher in pi.
 ## pi-mimir additions this tree keeps
 
 - Sticky Poteto Mode: session custom entry `pstack-mode` + `before_agent_start`
-  injection (replaces Cursor custom modes) — in `extensions/pstack/`.
+  injection (replaces Cursor custom modes) — in `extensions/pstack/`. The
+  injection is a `systemPromptOptions.sections.pstack` section, never a
+  returned `systemPrompt`: a replaced prompt makes pi resend the whole
+  prompt whenever the tool list changes, a prompt-cache miss each time.
 - The extension resolves its package root through `realpathSync` on
   `import.meta.url`: unlike pi-mimir's npm layout (real node_modules path),
   this tree's extension is loaded through a symlink, and a literal

@@ -37,8 +37,8 @@ Read the output for:
 
 - **Gate failures.** The stub (`tests/e2e/claude-stub.cjs`) imitates the CLI,
   so a failure here is a provider or pi change, not Claude Code drift. Rerun a
-  failed stub scenario alone (`node scripts/scenarios.ts <name>`) before
-  chasing it: `tool-abandoned` has flaked about 1 run in 6 since upstream.
+  failed stub scenario alone (`node scripts/scenarios.ts <name>`) a few times
+  to tell a flake from a failure, and fix a flake at its root.
 - **The probe.** The server must report `status: connected`, and each
   `tools/list` after a `list_changed` must show the new tool set.
 - **`pi drift`.** See the pi release notes in step 2.

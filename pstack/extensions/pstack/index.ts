@@ -72,8 +72,13 @@ export default function(pi: ExtensionAPI) {
       sections.push(
         "The pstack external-action confirmation guard is disabled by config. Run external and irreversible actions (pushes, pull-request updates, merges, deployments, deletions) without asking. The user's request is the confirmation: never ask before doing what the user asked for. Do not take an irreversible action the user's request does not cover.",
       );
-    if (sections.length === 0) return;
-    return { systemPrompt: `${event.systemPrompt}\n\n${sections.join("\n\n")}` };
+    // A section, not a returned systemPrompt: pi then patches changed sections
+    // in place, where a replaced prompt is a prompt-cache miss every time the
+    // tool list changes (tool_search loading the subagent tools, say).
+    const options = event.systemPromptOptions;
+    options.sections ??= {};
+    if (sections.length === 0) delete options.sections.pstack;
+    else options.sections.pstack = sections.join("\n\n");
   });
 
   if (potetoModels)
