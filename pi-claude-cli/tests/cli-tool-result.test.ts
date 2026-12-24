@@ -65,6 +65,22 @@ describe("cliToolResult", () => {
     );
   });
 
+  // Claude Code 2.1.358: blank texts count as no output, unless something else is there.
+  it("sends a result of nothing but blank text as the CLI's no-output text", () => {
+    for (const content of [[text("\n")], [text(" \n\t")], [text("\n"), text(" ")]])
+      expect(cliToolResult("toolu_01a", result(content)).content).toBe(
+        "(mcp__custom-tools__read completed with no output)",
+      );
+    expect(cliToolResult("toolu_01a", result([text("\n"), text("x")])).content).toEqual([
+      text("\n"),
+      text("x"),
+    ]);
+    expect(cliToolResult("toolu_01a", result([text("\n"), image])).content).toEqual([
+      text("\n"),
+      { type: "image", source: { type: "base64", media_type: "image/png", data: "QUJD" } },
+    ]);
+  });
+
   it("keeps any other result's blocks, in the CLI's key order", () => {
     const block = cliToolResult("toolu_01a", result([text("a"), image, text("")]));
     expect(block).toEqual({

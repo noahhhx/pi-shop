@@ -16,6 +16,10 @@ const text = (value: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 const BREAKPOINT = { type: "ephemeral", ttl: "1h" };
+const IMAGE = {
+  type: "image",
+  source: { type: "base64", media_type: "image/png", data: "aWNvbg==" },
+};
 
 /** Message 0 as the process's own first turn sends it. */
 const firstTurnHead = [text(ENV), text(MODEL), text(CONTEXT), text(`${DATE}\n`), text(PROMPT)];
@@ -120,6 +124,119 @@ describe("canonicalSessionContext", () => {
         cache_control: BREAKPOINT,
       },
     ]);
+  });
+
+  // Claude Code 2.1.358: only text is joined to the reminders by a newline.
+  it("moves the context out of a tool result that ends in an image", () => {
+    const { outcome, messages } = rewrite([
+      { role: "user", content: [text(ENV), text(`${MODEL}\n`), text(PROMPT)] },
+      toolUse,
+      {
+        role: "user",
+        content: [
+          {
+            tool_use_id: "toolu_1",
+            type: "tool_result",
+            content: [text("Read image\n"), IMAGE, text(`${CONTEXT}\n`), text(DATE)],
+            cache_control: BREAKPOINT,
+          },
+        ],
+      },
+    ]);
+    expect(outcome).toBe("moved");
+    expect(messages[0].content).toEqual(firstTurnHead);
+    expect(messages[2].content).toEqual([
+      {
+        tool_use_id: "toolu_1",
+        type: "tool_result",
+        content: [text("Read image\n"), IMAGE],
+        cache_control: BREAKPOINT,
+      },
+    ]);
+  });
+
+  // Claude Code 2.1.358, for a user message merged after tool results: the
+  // reminders follow it as blocks of their own, joined to nothing.
+  it.each([
+    { name: "text", steering: [text("carry on")] },
+    { name: "text with its own newline", steering: [text("carry on\n")] },
+    { name: "an image", steering: [text("see this"), IMAGE] },
+  ])("moves the context from after a steering message of $name", ({ steering }) => {
+    const toolResult = { tool_use_id: "toolu_1", type: "tool_result", content: [text("ok\n")] };
+    const { outcome, messages } = rewrite([
+      { role: "user", content: [text(ENV), text(`${MODEL}\n`), text(PROMPT)] },
+      toolUse,
+      {
+        role: "user",
+        content: [
+          toolResult,
+          ...steering,
+          text(CONTEXT),
+          text(DATE, { cache_control: BREAKPOINT }),
+        ],
+      },
+    ]);
+    expect(outcome).toBe("moved");
+    expect(messages[0].content).toEqual(firstTurnHead);
+    expect(messages[2].content).toEqual([
+      toolResult,
+      ...steering.slice(0, -1),
+      { ...steering.at(-1), cache_control: BREAKPOINT },
+    ]);
+  });
+
+  // Near misses of the layouts above, none of which Claude Code writes.
+  it.each([
+    { name: "text without a tool result", content: [text("hi"), text(CONTEXT), text(DATE)] },
+    {
+      name: "an image without a tool result",
+      content: [text("hi"), IMAGE, text(CONTEXT), text(DATE)],
+    },
+    {
+      name: "a tool result with no user message",
+      content: [
+        { tool_use_id: "toolu_1", type: "tool_result", content: [text("ok")] },
+        text(CONTEXT),
+        text(DATE),
+      ],
+    },
+    {
+      name: "another reminder after a tool result",
+      content: [
+        { tool_use_id: "toolu_1", type: "tool_result", content: [text("ok")] },
+        text(MODEL),
+        text(CONTEXT),
+        text(DATE),
+      ],
+    },
+    {
+      name: "a steering message without the date",
+      content: [
+        { tool_use_id: "toolu_1", type: "tool_result", content: [text("ok")] },
+        text("carry on"),
+        text(CONTEXT),
+      ],
+    },
+    {
+      name: "text in a tool result, not joined by a newline",
+      content: [
+        {
+          tool_use_id: "toolu_1",
+          type: "tool_result",
+          content: [text("ok"), text(CONTEXT), text(DATE)],
+        },
+      ],
+    },
+  ])("sends a context after $name as it came", ({ content }) => {
+    const body = JSON.stringify({
+      model: "m",
+      messages: [
+        { role: "user", content: [text(ENV), text(`${MODEL}\n`), text(PROMPT)] },
+        toolUse,
+        { role: "user", content },
+      ],
+    });
+    expect(canonicalSessionContext(body)).toEqual({ body, outcome: "unrecognized" });
   });
 
   it("sends a string tool result with anything but the two reminders after it as it came", () => {
@@ -271,6 +388,62 @@ describe("canonicalSessionContext, system-message layout", () => {
       { role: "user", content: [toolResult, text("also do y", { cache_control: BREAKPOINT })] },
       { role: "assistant", content: [text("ok")] },
       { role: "user", content: [text("next")] },
+    ]);
+  });
+
+  // Claude Code 2.1.358: an image is not joined to the context by a newline.
+  it("moves them back from a tool result that ends in an image", () => {
+    const { outcome, messages } = rewrite([
+      { role: "user", content: [text(PROMPT)] },
+      { role: "system", content: ENVIRONMENT },
+      assistantTurn,
+      {
+        role: "user",
+        content: [
+          {
+            tool_use_id: "toolu_1",
+            type: "tool_result",
+            content: [text("Read image\n"), IMAGE, text(CONTEXT)],
+          },
+        ],
+      },
+      { role: "system", content: [text(DATE_TEXT, { cache_control: BREAKPOINT })] },
+    ]);
+    expect(outcome).toBe("moved");
+    expect(messages).toEqual([
+      ...firstTurn,
+      assistantTurn,
+      {
+        role: "user",
+        content: [
+          {
+            tool_use_id: "toolu_1",
+            type: "tool_result",
+            content: [text("Read image\n"), IMAGE],
+            cache_control: BREAKPOINT,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("moves them back from a steering message that ends in an image", () => {
+    const toolResult = { tool_use_id: "toolu_1", type: "tool_result", content: [text("ok")] };
+    const { outcome, messages } = rewrite([
+      { role: "user", content: [text(PROMPT)] },
+      { role: "system", content: ENVIRONMENT },
+      assistantTurn,
+      { role: "user", content: [toolResult, text("see this"), IMAGE, text(CONTEXT)] },
+      { role: "system", content: [text(DATE_TEXT, { cache_control: BREAKPOINT })] },
+    ]);
+    expect(outcome).toBe("moved");
+    expect(messages).toEqual([
+      ...firstTurn,
+      assistantTurn,
+      {
+        role: "user",
+        content: [toolResult, text("see this"), { ...IMAGE, cache_control: BREAKPOINT }],
+      },
     ]);
   });
 
