@@ -16,6 +16,9 @@
  *   first turn, message 0:  [env, model, context, date + "\n", prompt]
  *   import, message 0:      [env, model + "\n", prompt]
  *   import, last message:   [..., X + "\n", context + "\n", date]   (a tool result)
+ *                           [..., image, context + "\n", date]      (a tool result, 2.1.358)
+ *                           [tool_result, ..., X, context, date]    (user text or image after
+ *                                                                    tool results, 2.1.358)
  *                           [context, date + "\n", text, ...]        (user text)
  *                           "X\n\n" + context + "\n\n" + date        (a tool result whose
  *                                                                content is a string, 2.1.332)
@@ -49,12 +52,20 @@ const textOf = (block: Json | undefined): string | undefined =>
     ? block["text"]
     : undefined;
 
+const isImage = (block: Json | undefined) => isObject(block) && block["type"] === "image";
 const isReminder = (block: Json | undefined) => textOf(block)?.startsWith(REMINDER_PREFIX) === true;
 const isContext = (block: Json | undefined) => textOf(block)?.startsWith(CONTEXT_PREFIX) === true;
 const isDate = (block: Json | undefined) => textOf(block)?.startsWith(DATE_PREFIX) === true;
 
 const withoutOneNewline = (text: string): string | undefined =>
   text.endsWith("\n") ? text.slice(0, -1) : undefined;
+
+/** A text block without the newline that joined it to a reminder; none without one. */
+const textWithoutOneNewline = (block: Json | undefined): Block | undefined => {
+  const text = textOf(block);
+  const restored = text === undefined ? undefined : withoutOneNewline(text);
+  return !isObject(block) || restored === undefined ? undefined : { ...block, text: restored };
+};
 
 /** Where the CLI put the session context in an imported process. */
 interface Found {
@@ -154,14 +165,16 @@ const soleText = (message: Json | undefined): string | undefined => {
  *   import:      m0 [prompt]           m1 system "env"
  *                ... user [context, text]  system "Today's date is D."
  *                ... user [tool_result [X + "\n", context]]  system "Today's date is D."
- *                ... user [tool_result, ..., text, context]  system "Today's date is D."
+ *                ... user [tool_result [image, context]]  system "Today's date is D."
+ *                ... user [tool_result, ..., text or image, context]  system "Today's date is D."
  *                ... user [tool_result "X\n\n" + context]  system "Today's date is D."
  *
- * The last form is Claude Code 2.1.312's for tool results followed by a user
- * message (pi's steering messages, or a prompt after an abort), which the
- * API merges into one: the context is appended after the user's text. The
- * string form is 2.1.332's for a tool result whose content is a string, as
- * an error's is.
+ * The form after tool results is Claude Code 2.1.312's for tool results
+ * followed by a user message (pi's steering messages, or a prompt after an
+ * abort), which the API merges into one: the context is appended after the
+ * user's text or image. The string form is 2.1.332's for a tool result whose
+ * content is a string, as an error's is. Only text in a tool result is joined
+ * to the context by a newline; an image stays as it was (2.1.358).
  *
  * @returns The rewritten request, `unchanged` with nothing to move, or
  *   undefined for a layout it does not know.
@@ -190,7 +203,7 @@ const systemLayoutSessionContext = (
     if (
       lastIndex >= 2 &&
       isContext(content[lastIndex]) &&
-      textOf(content[lastIndex - 1]) !== undefined &&
+      (textOf(content[lastIndex - 1]) !== undefined || isImage(content[lastIndex - 1])) &&
       !isReminder(content[lastIndex - 1]) &&
       content.some((block) => isObject(block) && block["type"] === "tool_result")
     ) {
@@ -219,13 +232,12 @@ const systemLayoutSessionContext = (
     if (result !== undefined) {
       const inner = result["content"] as Json[];
       const before = inner[inner.length - 2];
-      const beforeText = textOf(before);
-      const restored = beforeText === undefined ? undefined : withoutOneNewline(beforeText);
-      if (!isObject(before) || restored === undefined) return undefined;
+      const restored = isImage(before) ? before : textWithoutOneNewline(before);
+      if (restored === undefined) return undefined;
       at = index;
       take = () => {
         const context = inner.pop() as Block;
-        inner[inner.length - 1] = { ...before, text: restored };
+        inner[inner.length - 1] = restored;
         return context;
       };
       break;
@@ -323,10 +335,18 @@ export const canonicalSessionContext = (
     !isReminder(blocks[run]) &&
     textOf(blocks[run - 1])?.endsWith("\n") === true;
   if (!appended && !prepended) return unrecognized;
-  const before = appended ? blocks[start - 1] : undefined;
-  const beforeText = textOf(before);
-  const beforeRestored = beforeText === undefined ? undefined : withoutOneNewline(beforeText);
-  if (appended && (!isObject(before) || beforeRestored === undefined)) return unrecognized;
+  // After a user message that follows tool results, nothing is joined: the
+  // context has no newline before the date, and the user's block is as it was.
+  const separate =
+    run === 2 &&
+    textOf(blocks[start])?.endsWith("\n") === false &&
+    blocks.some((block) => isObject(block) && block["type"] === "tool_result");
+  const before = blocks[start - 1];
+  const untouched =
+    (isImage(before) && (separate || blocks !== found.messageContent)) ||
+    (separate && textOf(before) !== undefined && !isReminder(before));
+  const beforeRestored = untouched ? before : textWithoutOneNewline(before);
+  if (appended && beforeRestored === undefined) return unrecognized;
 
   // Message 0: the reminders, then pi's content. The last reminder carries
   // the newline that joins them to it.
@@ -351,8 +371,7 @@ export const canonicalSessionContext = (
     .find((control) => control !== undefined);
 
   blocks.splice(start, run);
-  if (isObject(before) && beforeRestored !== undefined)
-    blocks[start - 1] = { ...before, text: beforeRestored };
+  if (appended && beforeRestored !== undefined) blocks[start - 1] = beforeRestored;
   if (breakpoint !== undefined && found.messageContent === blocks) {
     const last = blocks[blocks.length - 1];
     if (isObject(last)) blocks[blocks.length - 1] = { ...last, cache_control: breakpoint };

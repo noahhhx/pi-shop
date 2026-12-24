@@ -13,7 +13,8 @@
  * - An error is one string: its texts joined by a newline and trimmed, images
  *   left out, `CLI_EMPTY_TOOL_ERROR_TEXT` when nothing is left, and keys in
  *   the order `type, content, is_error, tool_use_id`.
- * - A result with no content is `(<tool> completed with no output)`.
+ * - A result with no content, or with nothing but blank text (2.1.358), is
+ *   `(<tool> completed with no output)`.
  * - Any other result is its blocks, unchanged.
  *
  * The CLI also shortens what it is handed, which an import does not do:
@@ -58,7 +59,7 @@ export const CLI_MAX_TOOL_ERROR_CHARS = 11_024;
 /** What the CLI sends for an error with no text. */
 export const CLI_EMPTY_TOOL_ERROR_TEXT = "Command failed with no output";
 
-/** What the CLI sends for a result with no content. */
+/** What the CLI sends for a result with no content, or only blank text. */
 export const cliEmptyToolResultText = (claudeName: string): string =>
   `(${claudeName} completed with no output)`;
 
@@ -139,10 +140,10 @@ export function cliToolResult(toolUseId: string, message: ToolResult): CliToolRe
     };
   }
   const content = textAndImageBlocks(message.content);
+  const hasOutput = content.some((block) => block.type !== "text" || block.text.trim().length > 0);
   return {
     tool_use_id: toolUseId,
     type: "tool_result",
-    content:
-      content.length > 0 ? content : cliEmptyToolResultText(claudeToolName(message.toolName)),
+    content: hasOutput ? content : cliEmptyToolResultText(claudeToolName(message.toolName)),
   };
 }
