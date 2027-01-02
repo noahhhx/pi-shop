@@ -1,12 +1,12 @@
 {
   "confirmExternalActions": false,
   "potetoModels": {
-    "default": "pi-claude-cli/claude-opus-5-5",
+    "default": "pi-claude-cli/claude-opus-5-6",
     "recon": "pi-claude-cli/claude-haiku-5-5",
-    "coding": "pi-claude-cli/claude-sonnet-5-5",
-    "qa": "pi-claude-cli/claude-sonnet-5-5",
-    "docs": "pi-claude-cli/claude-sonnet-5-5",
-    "review": "pi-claude-cli/claude-opus-5-5",
-    "architecture": "pi-claude-cli/claude-opus-5-5"
+    "coding": "pi-claude-cli/claude-sonnet-5-6",
+    "qa": "pi-claude-cli/claude-sonnet-5-6",
+    "docs": "pi-claude-cli/claude-sonnet-5-6",
+    "review": "pi-claude-cli/claude-opus-5-6",
+    "architecture": "pi-claude-cli/claude-opus-5-6"
   }
 }
